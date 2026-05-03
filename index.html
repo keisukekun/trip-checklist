@@ -12,9 +12,8 @@
   header h1 { font-size: 16px; font-weight: 600; color: #1a1a1a; }
   header p { font-size: 12px; color: #888; margin-top: 2px; }
 
-  .tab-bar { display: flex; gap: 0; background: #fff; border-bottom: 1px solid #e8e4de; position: sticky; top: 57px; z-index: 9; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-  .tab-bar::-webkit-scrollbar { display: none; }
-  .tab { flex: 1; padding: 11px 4px; font-size: 13px; font-weight: 500; color: #999; text-align: center; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; min-width: 80px; transition: color 0.15s; }
+  .tab-bar { display: flex; background: #fff; border-bottom: 1px solid #e8e4de; position: sticky; top: 57px; z-index: 9; }
+  .tab { flex: 1; padding: 11px 4px; font-size: 13px; font-weight: 500; color: #999; text-align: center; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: color 0.15s; }
   .tab.active { color: #2a6049; border-bottom-color: #2a6049; }
 
   .progress-wrap { padding: 12px 16px 0; }
@@ -29,8 +28,10 @@
   .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
   .section-title { font-size: 14px; font-weight: 600; color: #1a1a1a; }
 
-  .item { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-bottom: 1px solid #f5f3ef; cursor: pointer; transition: background 0.1s; active-opacity: 0.7; }
-  .item:last-child { border-bottom: none; }
+  .item-wrap { border-bottom: 1px solid #f5f3ef; }
+  .item-wrap:last-child { border-bottom: none; }
+
+  .item { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px 8px; cursor: pointer; transition: background 0.1s; }
   .item:active { background: #f5f3ef; }
   .item.checked { opacity: 0.45; }
   .item.checked .item-text { text-decoration: line-through; }
@@ -43,9 +44,27 @@
   .item-text { font-size: 14px; color: #1a1a1a; line-height: 1.45; }
   .item-sub { font-size: 12px; color: #999; margin-top: 3px; line-height: 1.4; }
 
+  .note-area { padding: 0 14px 10px 44px; }
+  .note-input {
+    width: 100%;
+    font-size: 13px;
+    font-family: -apple-system, 'Hiragino Sans', sans-serif;
+    color: #1a1a1a;
+    background: #f5f3ef;
+    border: 1px solid #e8e4de;
+    border-radius: 8px;
+    padding: 7px 10px;
+    resize: none;
+    outline: none;
+    line-height: 1.5;
+    min-height: 36px;
+    overflow: hidden;
+  }
+  .note-input:focus { border-color: #2a6049; background: #fff; }
+  .note-input::placeholder { color: #bbb; }
+
   .reset-btn { position: fixed; bottom: 20px; right: 16px; background: #2a6049; color: #fff; border: none; border-radius: 99px; padding: 10px 18px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; box-shadow: 0 2px 8px rgba(42,96,73,0.3); }
 
-  /* color scheme per section */
   .s-gujo .section-header { background: #edf7f2; }
   .s-gujo .badge { background: #c5e8d7; color: #0f6e56; }
   .s-lunch .section-header { background: #fef6e8; }
@@ -61,10 +80,10 @@
   <p>郡上八幡 → 下呂温泉｜2026.5.4</p>
 </header>
 
-<div class="tab-bar" id="tabs">
-  <div class="tab active" onclick="switchTab('photo')">📷 写真</div>
-  <div class="tab" onclick="switchTab('memo')">📝 メモ</div>
-  <div class="tab" onclick="switchTab('spot')">📍 スポット</div>
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('photo',this)">📷 写真</div>
+  <div class="tab" onclick="switchTab('memo',this)">📝 メモ</div>
+  <div class="tab" onclick="switchTab('spot',this)">📍 スポット</div>
 </div>
 
 <div class="progress-wrap">
@@ -144,44 +163,48 @@ const data = {
 
 let currentTab = 'photo';
 let checked = {};
+let notes = {};
 
-const STORAGE_KEY = 'trip_checklist_2026_0504';
+const CK_KEY = 'trip_cl_ck_2026';
+const NT_KEY = 'trip_cl_nt_2026';
 
-function loadChecked() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) checked = JSON.parse(saved);
-  } catch(e) {}
-}
+try {
+  const c = localStorage.getItem(CK_KEY); if(c) checked = JSON.parse(c);
+  const n = localStorage.getItem(NT_KEY); if(n) notes = JSON.parse(n);
+} catch(e) {}
 
-function saveChecked() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(checked));
-  } catch(e) {}
-}
+function saveCk() { try { localStorage.setItem(CK_KEY, JSON.stringify(checked)); } catch(e) {} }
+function saveNt() { try { localStorage.setItem(NT_KEY, JSON.stringify(notes)); } catch(e) {} }
 
-function switchTab(tab) {
+function switchTab(tab, el) {
   currentTab = tab;
-  document.querySelectorAll('.tab').forEach((t, i) => {
-    t.classList.toggle('active', ['photo','memo','spot'][i] === tab);
-  });
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
   render();
 }
 
 function toggleItem(id) {
   checked[id] = !checked[id];
-  saveChecked();
+  saveCk();
   render();
+}
+
+function onNote(id, val) {
+  notes[id] = val;
+  saveNt();
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
 }
 
 function resetTab() {
-  const keys = Object.keys(checked).filter(k => k.startsWith(currentTab));
-  keys.forEach(k => delete checked[k]);
-  saveChecked();
-  render();
+  if (!confirm('このタブのチェックとメモをリセットしますか？')) return;
+  Object.keys(checked).filter(k => k.startsWith(currentTab)).forEach(k => delete checked[k]);
+  Object.keys(notes).filter(k => k.startsWith(currentTab)).forEach(k => delete notes[k]);
+  saveCk(); saveNt(); render();
 }
-
-loadChecked();
 
 function render() {
   const sections = data[currentTab];
@@ -199,16 +222,25 @@ function render() {
     for (const item of sec.items) {
       const id = currentTab + gIdx;
       const done = !!checked[id];
+      const note = (notes[id] || '').replace(/"/g, '&quot;');
       if (done) doneCount++;
-      html += `<div class="item${done ? ' checked' : ''}" onclick="toggleItem('${id}')">
-        <div class="checkbox">
-          <svg class="check-icon" viewBox="0 0 10 10" fill="none">
-            <polyline points="1.5,5 4,7.5 8.5,2.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+      html += `<div class="item-wrap">
+        <div class="item${done ? ' checked' : ''}" onclick="toggleItem('${id}')">
+          <div class="checkbox">
+            <svg class="check-icon" viewBox="0 0 10 10" fill="none">
+              <polyline points="1.5,5 4,7.5 8.5,2.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="item-text">${item.text}</div>
+            <div class="item-sub">${item.sub}</div>
+          </div>
         </div>
-        <div>
-          <div class="item-text">${item.text}</div>
-          <div class="item-sub">${item.sub}</div>
+        <div class="note-area">
+          <textarea class="note-input" rows="1" placeholder="ここにメモを入力…"
+            oninput="onNote('${id}', this.value); autoResize(this)"
+            onclick="event.stopPropagation()"
+          >${note}</textarea>
         </div>
       </div>`;
       gIdx++;
@@ -217,6 +249,12 @@ function render() {
   }
 
   document.getElementById('content').innerHTML = html;
+
+  // テキストエリアの高さを初期化
+  document.querySelectorAll('.note-input').forEach(el => {
+    if (el.value) autoResize(el);
+  });
+
   const pct = allCount ? Math.round(doneCount / allCount * 100) : 0;
   document.getElementById('progress-text').textContent = `${doneCount} / ${allCount} 完了`;
   document.getElementById('progress-fill').style.width = pct + '%';

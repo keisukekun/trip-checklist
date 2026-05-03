@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>旅行チェックリスト｜郡上八幡・下呂温泉</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, 'Hiragino Sans', sans-serif; background: #f5f3ef; color: #1a1a1a; min-height: 100vh; }
+
+  header { background: #fff; border-bottom: 1px solid #e8e4de; padding: 14px 16px 12px; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 16px; font-weight: 600; color: #1a1a1a; }
+  header p { font-size: 12px; color: #888; margin-top: 2px; }
+
+  .tab-bar { display: flex; gap: 0; background: #fff; border-bottom: 1px solid #e8e4de; position: sticky; top: 57px; z-index: 9; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab { flex: 1; padding: 11px 4px; font-size: 13px; font-weight: 500; color: #999; text-align: center; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; min-width: 80px; transition: color 0.15s; }
+  .tab.active { color: #2a6049; border-bottom-color: #2a6049; }
+
+  .progress-wrap { padding: 12px 16px 0; }
+  .progress-text { font-size: 12px; color: #888; margin-bottom: 5px; }
+  .progress-bar { height: 3px; background: #e8e4de; border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #2a6049; border-radius: 99px; transition: width 0.3s; }
+
+  .content { padding: 12px 16px 80px; display: flex; flex-direction: column; gap: 12px; }
+
+  .section { background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid #e8e4de; }
+  .section-header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #f0ede8; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+  .section-title { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+
+  .item { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-bottom: 1px solid #f5f3ef; cursor: pointer; transition: background 0.1s; active-opacity: 0.7; }
+  .item:last-child { border-bottom: none; }
+  .item:active { background: #f5f3ef; }
+  .item.checked { opacity: 0.45; }
+  .item.checked .item-text { text-decoration: line-through; }
+
+  .checkbox { width: 20px; height: 20px; border: 1.5px solid #d0cdc8; border-radius: 50%; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .item.checked .checkbox { background: #2a6049; border-color: #2a6049; }
+  .check-icon { width: 10px; height: 10px; display: none; }
+  .item.checked .check-icon { display: block; }
+
+  .item-text { font-size: 14px; color: #1a1a1a; line-height: 1.45; }
+  .item-sub { font-size: 12px; color: #999; margin-top: 3px; line-height: 1.4; }
+
+  .reset-btn { position: fixed; bottom: 20px; right: 16px; background: #2a6049; color: #fff; border: none; border-radius: 99px; padding: 10px 18px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; box-shadow: 0 2px 8px rgba(42,96,73,0.3); }
+
+  /* color scheme per section */
+  .s-gujo .section-header { background: #edf7f2; }
+  .s-gujo .badge { background: #c5e8d7; color: #0f6e56; }
+  .s-lunch .section-header { background: #fef6e8; }
+  .s-lunch .badge { background: #fde4b0; color: #854f0b; }
+  .s-gero .section-header { background: #eaf2fc; }
+  .s-gero .badge { background: #c0d9f5; color: #185fa5; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>旅行チェックリスト</h1>
+  <p>郡上八幡 → 下呂温泉｜2026.5.4</p>
+</header>
+
+<div class="tab-bar" id="tabs">
+  <div class="tab active" onclick="switchTab('photo')">📷 写真</div>
+  <div class="tab" onclick="switchTab('memo')">📝 メモ</div>
+  <div class="tab" onclick="switchTab('spot')">📍 スポット</div>
+</div>
+
+<div class="progress-wrap">
+  <p class="progress-text" id="progress-text">0 / 0 完了</p>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+</div>
+
+<div class="content" id="content"></div>
+
+<button class="reset-btn" onclick="resetTab()">リセット</button>
+
+<script>
+const data = {
+  photo: [
+    { cls: 's-gujo', badge: '郡上', title: '郡上八幡 午前', items: [
+      { text: '宗祇水の全体ショット', sub: '横・縦・近接の3パターンで撮る' },
+      { text: '八幡城の外観', sub: '木々と城を一緒に入れると映える' },
+      { text: '吉田川の青い水面', sub: '橋の上から撮ると色がきれいに出る' },
+      { text: '古い町並みの路地', sub: '人が少ない朝のうちに撮っておく' },
+      { text: '食品サンプル体験の様子', sub: '子どもの作っている瞬間を狙う' },
+      { text: '子どもの表情・反応ショット', sub: '自然な笑顔が読者の共感を呼ぶ' },
+    ]},
+    { cls: 's-lunch', badge: '昼食', title: 'ランチ', items: [
+      { text: '料理が来たらまず1枚', sub: '手をつける前に。自然光があれば窓側へ' },
+      { text: 'お店の外観・看板', sub: '記事にお店紹介を入れるなら必須' },
+      { text: 'メニュー表', sub: '価格確認用にも使える' },
+    ]},
+    { cls: 's-gero', badge: '下呂', title: '下呂温泉', items: [
+      { text: '旅館・ホテルの外観', sub: '到着時に明るいうちに撮る' },
+      { text: 'お部屋の全体感', sub: '荷物を置く前のきれいな状態で' },
+      { text: '温泉街のメインストリート', sub: '夕方の灯りが入ると雰囲気が出る' },
+      { text: '足湯の様子', sub: '子どもが入っているシーンは記事映えする' },
+      { text: '夕食の料理', sub: '並べた全体ショット＋メインのアップ1枚' },
+      { text: '温泉の窓からの景色', sub: '人が映らないように注意' },
+    ]},
+  ],
+  memo: [
+    { cls: 's-gujo', badge: '郡上', title: '郡上八幡でメモすること', items: [
+      { text: '駐車場の場所・料金・混雑感', sub: 'GWなので駐車場情報は読者にとって超重要' },
+      { text: '食品サンプル体験の料金・所要時間', sub: '子ども向け体験コンテンツとして使える' },
+      { text: '散策の所要時間のめやす', sub: '「何時間あれば回れる？」への答えになる' },
+      { text: 'ベビーカーOKか・段差など', sub: 'ファミリーブログならではの視点' },
+      { text: '気になったお店・カフェ', sub: '次回記事のネタにもなる' },
+    ]},
+    { cls: 's-lunch', badge: '昼食', title: 'ランチ', items: [
+      { text: 'お店の名前・住所', sub: 'Googleマップのリンクを後で貼れるように' },
+      { text: '頼んだメニューと金額', sub: '「コスパは？」への答えになる' },
+      { text: '子どもメニューの有無・対応', sub: 'ファミリー読者が一番知りたい情報' },
+      { text: '混雑具合・待ち時間', sub: 'GW情報は特に価値が高い' },
+    ]},
+    { cls: 's-gero', badge: '下呂', title: '下呂温泉でメモすること', items: [
+      { text: 'チェックイン時間・流れ・スタッフの対応', sub: '旅館レビューの骨格になる' },
+      { text: 'お部屋のタイプ・広さ・設備', sub: 'ファミリー向けかどうかの判断材料' },
+      { text: '温泉の種類・泉質・入浴時間', sub: '自分の言葉で書いておく' },
+      { text: '夕食・朝食の内容・量', sub: '子どもが食べやすかったかも' },
+      { text: '足湯スポットの場所・無料/有料', sub: '「気軽に立ち寄れる」情報は読者に刺さる' },
+      { text: '滞在してよかった点・微妙だった点', sub: '帰り道の記憶が新鮮なうちにメモ！' },
+    ]},
+  ],
+  spot: [
+    { cls: 's-gujo', badge: '郡上', title: '郡上八幡 確認スポット', items: [
+      { text: '宗祇水（日本名水百選 第1号）', sub: '郡上八幡のシンボル。記事の掴みになる' },
+      { text: '郡上八幡城', sub: '木造再建城として有名。天守からの眺めも' },
+      { text: 'いがわこみち（用水路沿いの小道）', sub: '魚が泳いでいる。子どもウケ抜群' },
+      { text: 'さんぷる工房（食品サンプル体験）', sub: '体験コンテンツは記事にしやすい' },
+      { text: '鮎料理のお店', sub: '郡上といえば鮎。ランチ候補に' },
+    ]},
+    { cls: 's-gero', badge: '下呂', title: '下呂温泉 確認スポット', items: [
+      { text: '噴泉池（無料の混浴足湯）', sub: '温泉街の名物。子ども連れでも気軽に' },
+      { text: '下呂温泉合掌村', sub: '合掌造りの建物が集まる野外博物館' },
+      { text: '温泉街の朝市（翌朝）', sub: '朝食後に立ち寄れると記事ネタになる' },
+      { text: '下呂発温泉博物館', sub: '温泉の仕組みが学べる。雨天時の選択肢にも' },
+      { text: '土産物屋・地元グルメ', sub: 'おみやげ記事・グルメ記事に使える' },
+    ]},
+  ]
+};
+
+let currentTab = 'photo';
+let checked = {};
+
+const STORAGE_KEY = 'trip_checklist_2026_0504';
+
+function loadChecked() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) checked = JSON.parse(saved);
+  } catch(e) {}
+}
+
+function saveChecked() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(checked));
+  } catch(e) {}
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['photo','memo','spot'][i] === tab);
+  });
+  render();
+}
+
+function toggleItem(id) {
+  checked[id] = !checked[id];
+  saveChecked();
+  render();
+}
+
+function resetTab() {
+  const keys = Object.keys(checked).filter(k => k.startsWith(currentTab));
+  keys.forEach(k => delete checked[k]);
+  saveChecked();
+  render();
+}
+
+loadChecked();
+
+function render() {
+  const sections = data[currentTab];
+  let gIdx = 0;
+  const allCount = sections.reduce((s, sec) => s + sec.items.length, 0);
+  let doneCount = 0;
+  let html = '';
+
+  for (const sec of sections) {
+    html += `<div class="section ${sec.cls}">
+      <div class="section-header">
+        <span class="badge">${sec.badge}</span>
+        <span class="section-title">${sec.title}</span>
+      </div>`;
+    for (const item of sec.items) {
+      const id = currentTab + gIdx;
+      const done = !!checked[id];
+      if (done) doneCount++;
+      html += `<div class="item${done ? ' checked' : ''}" onclick="toggleItem('${id}')">
+        <div class="checkbox">
+          <svg class="check-icon" viewBox="0 0 10 10" fill="none">
+            <polyline points="1.5,5 4,7.5 8.5,2.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="item-text">${item.text}</div>
+          <div class="item-sub">${item.sub}</div>
+        </div>
+      </div>`;
+      gIdx++;
+    }
+    html += `</div>`;
+  }
+
+  document.getElementById('content').innerHTML = html;
+  const pct = allCount ? Math.round(doneCount / allCount * 100) : 0;
+  document.getElementById('progress-text').textContent = `${doneCount} / ${allCount} 完了`;
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+render();
+</script>
+</body>
+</html>
